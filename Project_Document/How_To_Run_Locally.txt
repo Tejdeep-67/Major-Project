@@ -1,0 +1,69 @@
+================================================================================
+DATA QUALITY REMEDIATION IN TABULAR MACHINE LEARNING
+Local Setup & Run Instructions
+================================================================================
+
+Prerequisites:
+  - Python 3.10 or 3.11+ (with pip)
+  - Node.js 18+ (with npm)
+
+--------------------------------------------------------------------------------
+STEP 1: Start the Backend Server (FastAPI + Python ML Engine)
+--------------------------------------------------------------------------------
+Open Terminal 1 (PowerShell or Command Prompt):
+
+  1. Navigate to the backend folder:
+     cd d:\DataQualityResearchPlatform\platform_core
+
+  2. (First time only) Install Python dependencies:
+     pip install -r requirements.txt
+
+  3. Start the FastAPI server:
+     uvicorn api:app --reload --port 8000
+
+  Expected output:
+     Uvicorn running on http://127.0.0.1:8000
+
+  API docs (optional check):
+     http://127.0.0.1:8000/docs
+
+--------------------------------------------------------------------------------
+STEP 2: Start the Frontend Web App (React + Vite)
+--------------------------------------------------------------------------------
+Open Terminal 2 (a second PowerShell or Command Prompt window):
+
+  1. Navigate to the frontend folder:
+     cd d:\DataQualityResearchPlatform\frontend
+
+  2. (First time only) Install Node packages:
+     npm install
+
+  3. Start the Vite development server:
+     npm run dev
+
+  Expected output:
+     Local: http://localhost:5173/
+
+--------------------------------------------------------------------------------
+STEP 3: Open the Application
+--------------------------------------------------------------------------------
+Open your web browser and go to:
+  http://localhost:5173/
+
+Note:
+  - Keep BOTH terminals open while using the app.
+  - When running locally without VITE_API_URL set, the frontend automatically
+    connects to http://127.0.0.1:8000.
+
+--------------------------------------------------------------------------------
+OPTIONAL: Run Backend Automated Tests
+--------------------------------------------------------------------------------
+In the platform_core folder:
+  python test_profiler.py
+  python test_corruption.py
+  python test_remediation.py
+  python test_pipeline.py
+  python test_database.py
+  python test_experiment.py
+  python test_api.py
+================================================================================

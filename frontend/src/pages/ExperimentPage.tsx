@@ -641,10 +641,13 @@ export default function ExperimentPage() {
                     </>
                   )}
                 </button>
-                <p className="text-xs text-center text-gray-500 mt-3">
+                <p className="text-xs text-center text-gray-500 mt-3 leading-relaxed">
                   {runMode === 'direct'
                     ? 'Evaluates Raw vs. Remediated streams and prepares a cleaned CSV download.'
                     : 'Executes grouped Baseline, Corrupted, and Remediated workflows.'}
+                  <span className="block text-[11px] text-gray-400 mt-1">
+                    Note: Training 3 pipelines + SHAP takes ~3–15s (or ~30s on Render free tier wake-up).
+                  </span>
                 </p>
               </div>
             </div>

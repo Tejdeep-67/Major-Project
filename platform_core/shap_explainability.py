@@ -2,7 +2,7 @@ import shap
 import numpy as np
 
 
-def compute_shap_importance(pipeline, X_test, max_samples=100, random_state=42):
+def compute_shap_importance(pipeline, X_test, max_samples=40, random_state=42):
     try:
         preprocessor = pipeline.named_steps['preprocessor']
         model = pipeline.named_steps['classifier']
@@ -64,12 +64,12 @@ def compute_shap_importance(pipeline, X_test, max_samples=100, random_state=42):
             explainer = shap.TreeExplainer(model)
             shap_values = explainer.shap_values(X_sample)
         elif model_cls_name == 'SVC':
-            bg_size = min(15, X_sample.shape[0])
-            eval_size = min(25, X_sample.shape[0])
+            bg_size = min(8, X_sample.shape[0])
+            eval_size = min(12, X_sample.shape[0])
             background = X_sample[:bg_size]
             eval_sample = X_sample[:eval_size]
             explainer = shap.KernelExplainer(model.predict_proba, background)
-            shap_values = explainer.shap_values(eval_sample, nsamples=50, silent=True)
+            shap_values = explainer.shap_values(eval_sample, nsamples=25, silent=True)
         else:
             explainer = shap.LinearExplainer(model, X_sample)
             shap_values = explainer.shap_values(X_sample)

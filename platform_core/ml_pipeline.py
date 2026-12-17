@@ -38,11 +38,11 @@ class MLEvaluator:
         elif self.model_name == 'decision_tree':
             self.model = DecisionTreeClassifier(random_state=random_state)
         elif self.model_name == 'random_forest':
-            self.model = RandomForestClassifier(random_state=random_state)
+            self.model = RandomForestClassifier(n_estimators=50, random_state=random_state, n_jobs=-1)
         elif self.model_name == 'svm':
             self.model = SVC(kernel='rbf', probability=True, random_state=random_state)
         elif self.model_name == 'xgboost':
-            self.model = XGBClassifier(random_state=random_state, eval_metric='logloss')
+            self.model = XGBClassifier(n_estimators=50, max_depth=4, random_state=random_state, eval_metric='logloss', n_jobs=-1)
         else:
             raise ValueError(
                 "Unsupported model. Choose from: 'logistic_regression', 'decision_tree', 'random_forest', 'svm', 'xgboost'."

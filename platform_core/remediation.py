@@ -370,7 +370,7 @@ class MislabeledDataRemediator(BaseRemediator):
 
         if self.strategy == 'noise_filtering':
             min_count = int(class_counts.min())
-            n_splits = min(5, min_count)
+            n_splits = min(3, min_count)
             if n_splits < 2:
                 return df_remediated, {
                     "remediation_type": "MislabeledData",
@@ -382,7 +382,7 @@ class MislabeledDataRemediator(BaseRemediator):
             skf = StratifiedKFold(n_splits=n_splits, shuffle=True, random_state=self.random_state)
             oof_probs = np.zeros((initial_len, len(classes)))
             for train_idx, val_idx in skf.split(X_proc, y_idx):
-                clf = RandomForestClassifier(n_estimators=50, random_state=self.random_state)
+                clf = RandomForestClassifier(n_estimators=30, random_state=self.random_state, n_jobs=-1)
                 clf.fit(X_proc[train_idx], y_idx[train_idx])
                 probs = clf.predict_proba(X_proc[val_idx])
                 for col_i, cls_val in enumerate(clf.classes_):
