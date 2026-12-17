@@ -6,9 +6,11 @@ import type { ResearchRunResult, ExperimentResult } from '../types';
 
 interface HistoryItem {
   research_run_id: string;
+  run_mode?: string;
   timestamp: string;
   dataset_name: string;
   corruption_type: string;
+  corruption_severity?: number;
   remediation_strategy: string;
   model_name: string;
   status: string;
@@ -219,9 +221,22 @@ export default function HistoryPage() {
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex flex-col gap-1">
-                        <span className="text-xs font-medium bg-red-50 text-red-700 px-2 py-0.5 rounded inline-flex w-max">
-                          {run.corruption_type}
-                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <span className={`text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded ${
+                            run.run_mode === 'direct' ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800'
+                          }`}>
+                            {run.run_mode === 'direct' ? 'Direct Clean' : 'Controlled'}
+                          </span>
+                          <span className="text-xs font-medium bg-red-50 text-red-700 px-2 py-0.5 rounded inline-flex w-max">
+                            {run.run_mode === 'direct'
+                              ? 'Pre-existing'
+                              : `${run.corruption_type}${
+                                  run.corruption_severity != null && run.corruption_type !== 'None'
+                                    ? ` (${(run.corruption_severity * 100).toFixed(0)}%)`
+                                    : ''
+                                }`}
+                          </span>
+                        </div>
                         <span className="text-xs font-medium bg-green-50 text-green-700 px-2 py-0.5 rounded inline-flex w-max">
                           {run.remediation_strategy}
                         </span>

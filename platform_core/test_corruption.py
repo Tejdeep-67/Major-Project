@@ -1,6 +1,12 @@
 import pandas as pd
 import numpy as np
-from corruption import MissingValueCorruptor, OutlierCorruptor, ClassImbalanceCorruptor
+from corruption import (
+    MissingValueCorruptor,
+    OutlierCorruptor,
+    ClassImbalanceCorruptor,
+    DuplicateRecordCorruptor,
+    MislabeledDataCorruptor,
+)
 
 def test_missing_values():
     print("--- Testing Missing Value Corruption ---")
@@ -92,8 +98,37 @@ def test_class_imbalance():
     print("Metadata:", meta)
     print("Class Imbalance Corruption Test Passed!\n")
 
+def test_duplicate_records():
+    print("--- Testing Duplicate Record Corruption ---")
+    df = pd.DataFrame({
+        'A': range(100),
+        'B': range(100, 200),
+        'target': [0]*50 + [1]*50
+    })
+    corruptor = DuplicateRecordCorruptor(severity=0.2, random_state=42)
+    df_corrupted, meta = corruptor.corrupt(df, target_col='target')
+    assert len(df) == 100
+    assert len(df_corrupted) == 120
+    assert meta["rows_duplicated"] == 20
+    assert df_corrupted.duplicated().sum() >= 20
+    print("Duplicate Record Corruption Test Passed!\n")
+
+def test_mislabeled_data():
+    print("--- Testing Mislabeled Data Corruption ---")
+    df = pd.DataFrame({
+        'A': range(100),
+        'target': [0]*50 + [1]*50
+    })
+    corruptor = MislabeledDataCorruptor(severity=0.1, random_state=42)
+    df_corrupted, meta = corruptor.corrupt(df, target_col='target')
+    assert meta["labels_flipped"] == 10
+    assert (df['target'] != df_corrupted['target']).sum() == 10
+    print("Mislabeled Data Corruption Test Passed!\n")
+
 if __name__ == '__main__':
     test_missing_values()
     test_outliers()
     test_class_imbalance()
+    test_duplicate_records()
+    test_mislabeled_data()
     print("All Corruption Tests Passed Successfully!")

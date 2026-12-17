@@ -29,7 +29,7 @@ class MissingValueCorruptor(BaseCorruptor):
         self.severity = severity
 
     def corrupt(self, df: pd.DataFrame, target_col: Optional[str] = None) -> Tuple[pd.DataFrame, Dict[str, Any]]:
-        df_corrupted = df.copy()
+        df_corrupted = df.copy().reset_index(drop=True)
         np.random.seed(self.random_state)
         
         cols_to_corrupt = df_corrupted.columns.tolist()
@@ -70,7 +70,7 @@ class OutlierCorruptor(BaseCorruptor):
         self.multiplier = multiplier
 
     def corrupt(self, df: pd.DataFrame, target_col: Optional[str] = None) -> Tuple[pd.DataFrame, Dict[str, Any]]:
-        df_corrupted = df.copy()
+        df_corrupted = df.copy().reset_index(drop=True)
         np.random.seed(self.random_state)
         
         numerical_cols = df_corrupted.select_dtypes(include=[np.number]).columns.tolist()
@@ -158,6 +158,91 @@ class ClassImbalanceCorruptor(BaseCorruptor):
             "minority_class": minority_class,
             "original_distribution": class_counts.to_dict(),
             "new_distribution": df_corrupted[target_col].value_counts().to_dict(),
+            "random_state": self.random_state
+        }
+        return df_corrupted, metadata
+
+
+class DuplicateRecordCorruptor(BaseCorruptor):
+    """
+    Injects exact duplicate observations into the dataset at a given severity rate.
+    Severity determines the proportion of additional duplicated rows relative to dataset length.
+    """
+    def __init__(self, severity: float = 0.1, random_state: int = 42):
+        super().__init__(random_state)
+        if not 0 <= severity <= 1:
+            raise ValueError("Severity must be between 0 and 1.")
+        self.severity = severity
+
+    def corrupt(self, df: pd.DataFrame, target_col: Optional[str] = None) -> Tuple[pd.DataFrame, Dict[str, Any]]:
+        df_corrupted = df.copy()
+        rng = np.random.default_rng(self.random_state)
+
+        original_rows = len(df_corrupted)
+        n_duplicates = int(original_rows * self.severity)
+
+        if n_duplicates > 0 and original_rows > 0:
+            dup_indices = rng.choice(df_corrupted.index.to_numpy(), size=n_duplicates, replace=True)
+            df_dups = df_corrupted.loc[dup_indices].copy()
+            df_corrupted = pd.concat([df_corrupted, df_dups], ignore_index=True)
+            df_corrupted = df_corrupted.sample(frac=1.0, random_state=self.random_state).reset_index(drop=True)
+
+        metadata = {
+            "corruption_type": "DuplicateRecords",
+            "severity": self.severity,
+            "rows_duplicated": n_duplicates,
+            "original_rows": original_rows,
+            "new_rows": len(df_corrupted),
+            "random_state": self.random_state
+        }
+        return df_corrupted, metadata
+
+
+class MislabeledDataCorruptor(BaseCorruptor):
+    """
+    Injects target label noise by flipping target values for a severity-controlled fraction of rows.
+    """
+    def __init__(self, severity: float = 0.1, random_state: int = 42):
+        super().__init__(random_state)
+        if not 0 <= severity <= 1:
+            raise ValueError("Severity must be between 0 and 1.")
+        self.severity = severity
+
+    def corrupt(self, df: pd.DataFrame, target_col: Optional[str] = None) -> Tuple[pd.DataFrame, Dict[str, Any]]:
+        if not target_col or target_col not in df.columns:
+            raise ValueError("A valid target_col must be provided for Mislabeled Data corruption.")
+
+        df_corrupted = df.copy()
+        rng = np.random.default_rng(self.random_state)
+
+        valid_mask = df_corrupted[target_col].notna()
+        valid_indices = df_corrupted.index[valid_mask].to_numpy()
+        unique_classes = df_corrupted.loc[valid_indices, target_col].unique().tolist()
+
+        if len(unique_classes) < 2:
+            return df_corrupted, {
+                "corruption_type": "MislabeledData",
+                "severity": self.severity,
+                "labels_flipped": 0,
+                "error": "Target column must contain at least 2 distinct classes."
+            }
+
+        n_flip = int(len(valid_indices) * self.severity)
+        flipped = 0
+        if n_flip > 0:
+            chosen_indices = rng.choice(valid_indices, size=n_flip, replace=False)
+            for idx in chosen_indices:
+                current_val = df_corrupted.at[idx, target_col]
+                other_classes = [c for c in unique_classes if c != current_val]
+                new_val = other_classes[int(rng.integers(0, len(other_classes)))]
+                df_corrupted.at[idx, target_col] = new_val
+                flipped += 1
+
+        metadata = {
+            "corruption_type": "MislabeledData",
+            "severity": self.severity,
+            "labels_flipped": flipped,
+            "total_rows": len(df_corrupted),
             "random_state": self.random_state
         }
         return df_corrupted, metadata

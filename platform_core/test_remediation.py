@@ -1,6 +1,13 @@
 import pandas as pd
 import numpy as np
-from remediation import MissingValueRemediator, OutlierRemediator, ClassImbalanceRemediator
+from remediation import (
+    MissingValueRemediator,
+    OutlierRemediator,
+    ClassImbalanceRemediator,
+    DuplicateRecordRemediator,
+    MislabeledDataRemediator,
+    AutoRemediator,
+)
 
 def test_missing_value_remediator():
     print("--- Testing Missing Value Remediation ---")
@@ -84,8 +91,66 @@ def test_class_imbalance_remediator():
     assert len(df_smote) == 160
     print(f"SMOTE Passed: {meta_smote}\n")
 
+def test_duplicate_record_remediator():
+    print("--- Testing Duplicate Record Remediation ---")
+    df = pd.DataFrame({
+        'A': [1.0, 2.0, 3.0, 1.0, 2.0],
+        'B': [10.0, 20.0, 30.0, 10.0, 20.0],
+        'target': [0, 1, 0, 0, 0]
+    })
+    rem_exact = DuplicateRecordRemediator(strategy='exact_deduplication')
+    df_exact, meta_exact = rem_exact.remediate(df, target_col='target')
+    assert len(df_exact) == 4
+    assert meta_exact['rows_removed'] == 1
+
+    rem_feat = DuplicateRecordRemediator(strategy='feature_deduplication')
+    df_feat, meta_feat = rem_feat.remediate(df, target_col='target')
+    assert len(df_feat) <= 3
+    print(f"Deduplication Passed: {meta_exact}, {meta_feat}\n")
+
+def test_mislabeled_data_remediator():
+    print("--- Testing Mislabeled Data Remediation ---")
+    np.random.seed(42)
+    X0 = np.random.normal(0, 0.3, (40, 2))
+    X1 = np.random.normal(5, 0.3, (40, 2))
+    df = pd.DataFrame({
+        'A': np.concatenate([X0[:, 0], X1[:, 0]]),
+        'B': np.concatenate([X0[:, 1], X1[:, 1]]),
+        'target': [0]*40 + [1]*40
+    })
+    # Deliberately flip 4 labels
+    df.loc[[0, 1, 40, 41], 'target'] = [1, 1, 0, 0]
+
+    rem_filter = MislabeledDataRemediator(strategy='noise_filtering', random_state=42)
+    df_filt, meta_filt = rem_filter.remediate(df, target_col='target')
+    assert len(df_filt) < len(df)
+    assert meta_filt['rows_filtered'] > 0
+
+    rem_knn = MislabeledDataRemediator(strategy='knn_relabeling', n_neighbors=5)
+    df_knn, meta_knn = rem_knn.remediate(df, target_col='target')
+    assert len(df_knn) == len(df)
+    assert meta_knn['labels_corrected'] == 4
+    print(f"Mislabeled Remediation Passed: {meta_filt}, {meta_knn}\n")
+
+def test_auto_remediator():
+    print("--- Testing Auto Remediator ---")
+    df = pd.DataFrame({
+        'A': [1.0, 2.0, np.nan, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 100.0, 1.0],
+        'B': [10.0, 20.0, 30.0, 40.0, 50.0, 60.0, 70.0, 80.0, 90.0, 100.0, 10.0],
+        'target': [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0]
+    })
+    rem_auto = AutoRemediator(random_state=42)
+    df_clean, meta = rem_auto.remediate(df, target_col='target')
+    assert df_clean.isna().sum().sum() == 0
+    assert df_clean.duplicated().sum() == 0
+    assert df_clean['A'].max() < 100.0
+    print(f"AutoRemediator Passed: {meta}\n")
+
 if __name__ == '__main__':
     test_missing_value_remediator()
     test_outlier_remediator()
     test_class_imbalance_remediator()
+    test_duplicate_record_remediator()
+    test_mislabeled_data_remediator()
+    test_auto_remediator()
     print("All Remediation Tests Passed Successfully!")

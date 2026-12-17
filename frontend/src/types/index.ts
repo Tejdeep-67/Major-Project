@@ -15,6 +15,7 @@ export interface DatasetProfile {
   duplicates: number;
   numerical_statistics: Record<string, any>;
   categorical_statistics: Record<string, any>;
+  outliers_iqr?: Record<string, { outliers_count: number; outliers_percentage: number }>;
   target_distribution?: Record<string, number>;
 }
 
@@ -27,6 +28,7 @@ export interface ExperimentRequest {
   remediation_strategy: string;
   model_name: string;
   random_seed?: number;
+  run_mode?: 'controlled' | 'direct';
 }
 
 export interface ExperimentResult {
@@ -59,6 +61,7 @@ export interface ExperimentResult {
 
 export interface ResearchRunResult {
   research_run_id: string;
+  run_mode?: 'controlled' | 'direct' | string;
   timestamp: string;
   dataset_name: string;
   target_column: string;
@@ -72,5 +75,6 @@ export interface ResearchRunResult {
   remediated: ExperimentResult | null;
   statistical_analysis_results: Record<string, any>;
   shap_results: Record<string, any>;
+  remediated_download_available?: boolean;
   experiment_status: string;
 }

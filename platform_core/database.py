@@ -1,7 +1,7 @@
 import datetime
 import json
 from typing import Dict, Any, List, Optional
-from sqlalchemy import create_engine, Column, String, Float, Integer, DateTime, JSON, Text
+from sqlalchemy import create_engine, Column, String, Float, Integer, DateTime, JSON, Text, text
 from sqlalchemy.orm import declarative_base, sessionmaker
 
 Base = declarative_base()
@@ -45,6 +45,7 @@ class ResearchRunRecord(Base):
     
     id = Column(String, primary_key=True)
     timestamp = Column(DateTime, default=datetime.datetime.utcnow)
+    run_mode = Column(String, default='controlled')
     dataset_name = Column(String, nullable=False)
     target_column = Column(String, nullable=False)
     corruption_type = Column(String, nullable=False)
@@ -59,6 +60,8 @@ class ResearchRunRecord(Base):
     
     statistical_analysis_results = Column(JSON)
     shap_results = Column(JSON)
+    y_correct_remediated = Column(JSON)
+    remediated_download_available = Column(Integer, default=0)
     status = Column(String)
 
 class DatabaseManager:
@@ -71,8 +74,24 @@ class DatabaseManager:
         self.initialize_database()
 
     def initialize_database(self):
-        """Creates all tables if they don't exist."""
+        """Creates all tables if they don't exist and applies safe column migrations."""
         Base.metadata.create_all(self.engine)
+        self._ensure_research_run_columns()
+
+    def _ensure_research_run_columns(self):
+        try:
+            with self.engine.connect() as conn:
+                res = conn.execute(text("PRAGMA table_info(research_runs)")).fetchall()
+                existing_cols = {row[1] for row in res}
+                if "run_mode" not in existing_cols:
+                    conn.execute(text("ALTER TABLE research_runs ADD COLUMN run_mode VARCHAR DEFAULT 'controlled'"))
+                if "y_correct_remediated" not in existing_cols:
+                    conn.execute(text("ALTER TABLE research_runs ADD COLUMN y_correct_remediated JSON"))
+                if "remediated_download_available" not in existing_cols:
+                    conn.execute(text("ALTER TABLE research_runs ADD COLUMN remediated_download_available INTEGER DEFAULT 0"))
+                conn.commit()
+        except Exception:
+            pass
 
     def save_experiment(self, result_dict: Dict[str, Any]) -> str:
         """
@@ -208,11 +227,14 @@ class DatabaseManager:
                     pass
 
             dataset_info = result_dict.get('dataset_info') or {}
-            
+            remediated_data = result_dict.get('remediated') or {}
+            y_correct_rem = remediated_data.get('ml_evaluation', {}).get('y_correct')
+
             run_record = ResearchRunRecord(
                 id=result_dict['research_run_id'],
                 timestamp=ts,
-                dataset_name=dataset_info.get('name', 'unknown'),
+                run_mode=result_dict.get('run_mode', 'controlled'),
+                dataset_name=result_dict.get('dataset_name') or dataset_info.get('name', 'unknown'),
                 target_column=result_dict.get('target_column', 'unknown'),
                 corruption_type=result_dict.get('corruption_type', 'None'),
                 corruption_severity=result_dict.get('corruption_severity', 0.0),
@@ -226,6 +248,8 @@ class DatabaseManager:
                 
                 statistical_analysis_results=result_dict.get('statistical_analysis_results', {}),
                 shap_results=result_dict.get('shap_results', {}),
+                y_correct_remediated=y_correct_rem,
+                remediated_download_available=1 if result_dict.get('remediated_download_available') else 0,
                 status=result_dict.get('experiment_status', 'FAILED')
             )
             
@@ -251,6 +275,7 @@ class DatabaseManager:
             
             return {
                 "research_run_id": record.id,
+                "run_mode": record.run_mode or "controlled",
                 "timestamp": record.timestamp.isoformat() if record.timestamp else None,
                 "dataset_name": record.dataset_name,
                 "target_column": record.target_column,
@@ -264,6 +289,8 @@ class DatabaseManager:
                 "remediated": remediated,
                 "statistical_analysis_results": record.statistical_analysis_results,
                 "shap_results": record.shap_results,
+                "y_correct_remediated": record.y_correct_remediated,
+                "remediated_download_available": bool(record.remediated_download_available),
                 "experiment_status": record.status
             }
         finally:
@@ -277,9 +304,11 @@ class DatabaseManager:
             for record in records:
                 results.append({
                     "research_run_id": record.id,
+                    "run_mode": record.run_mode or "controlled",
                     "timestamp": record.timestamp.isoformat() if record.timestamp else None,
                     "dataset_name": record.dataset_name,
                     "corruption_type": record.corruption_type,
+                    "corruption_severity": record.corruption_severity,
                     "remediation_strategy": record.remediation_strategy,
                     "model_name": record.model_name,
                     "status": record.status

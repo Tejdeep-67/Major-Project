@@ -126,7 +126,9 @@ export default function AnalysisPage() {
       }));
   };
 
+  const isDirectMode = result.run_mode === 'direct' || !result.baseline;
   const baselineShap = prepareShapData(shap_results?.baseline);
+  const corruptedShap = prepareShapData(shap_results?.corrupted);
   const remediatedShap = prepareShapData(shap_results?.remediated);
 
   return (
@@ -152,11 +154,11 @@ export default function AnalysisPage() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <div className="bg-white p-4 rounded-lg border border-gray-200 shadow-sm">
           <span className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">DQ Problem</span>
-          <span className="text-sm font-medium text-gray-900">{result.corruption_type}</span>
+          <span className="text-sm font-medium text-gray-900">{isDirectMode ? 'Pre-existing Defects' : result.corruption_type}</span>
         </div>
         <div className="bg-white p-4 rounded-lg border border-gray-200 shadow-sm">
           <span className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Severity</span>
-          <span className="text-sm font-medium text-gray-900">{(result.corruption_severity * 100).toFixed(0)}%</span>
+          <span className="text-sm font-medium text-gray-900">{isDirectMode ? 'As-Uploaded' : `${(result.corruption_severity * 100).toFixed(0)}%`}</span>
         </div>
         <div className="bg-white p-4 rounded-lg border border-gray-200 shadow-sm">
           <span className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Remediation</span>
@@ -246,58 +248,92 @@ export default function AnalysisPage() {
               SHAP analysis is unavailable for this experiment configuration.
             </div>
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <div className={`grid grid-cols-1 ${isDirectMode ? 'lg:grid-cols-2' : 'lg:grid-cols-3'} gap-6`}>
               
-              {/* Baseline SHAP */}
-              {shap_results.baseline?.status === 'SUCCESS' ? (
-                <div className="border border-gray-200 rounded-lg p-5">
-                  <h4 className="font-semibold text-gray-800 text-sm mb-4 text-center">Baseline Model (Top 10)</h4>
+              {/* Baseline SHAP (Controlled mode only) */}
+              {!isDirectMode && (
+                shap_results.baseline?.status === 'SUCCESS' ? (
+                  <div className="border border-gray-200 rounded-lg p-5">
+                    <h4 className="font-semibold text-gray-800 text-sm mb-4 text-center">Baseline Model (Top 10)</h4>
+                    <div className="w-full h-80">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart
+                          data={baselineShap}
+                          layout="vertical"
+                          margin={{ top: 5, right: 20, left: 30, bottom: 5 }}
+                        >
+                          <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} stroke="#E5E7EB" />
+                          <XAxis type="number" tick={{ fontSize: 11, fill: '#6B7280' }} axisLine={false} tickLine={false} />
+                          <YAxis dataKey="name" type="category" width={90} tick={{ fontSize: 11, fill: '#4B5563' }} axisLine={false} tickLine={false} />
+                          <Tooltip 
+                            cursor={{ fill: '#F3F4F6' }}
+                            contentStyle={{ borderRadius: '8px', border: '1px solid #E5E7EB', fontSize: '12px' }}
+                            formatter={(value: any, _name: any, props: any) => [Number(value).toFixed(4), props.payload.fullName]}
+                          />
+                          <Bar dataKey="value" fill="#3B82F6" radius={[0, 4, 4, 0]} barSize={18} />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="border border-gray-200 rounded-lg p-5 flex items-center justify-center text-sm text-gray-500 bg-gray-50">
+                    {shap_results.baseline?.error_message || 'Baseline SHAP unavailable.'}
+                  </div>
+                )
+              )}
+
+              {/* Corrupted / Raw SHAP */}
+              {shap_results.corrupted?.status === 'SUCCESS' ? (
+                <div className="border border-red-100 rounded-lg p-5 bg-red-50/10">
+                  <h4 className="font-semibold text-red-900 text-sm mb-4 text-center">
+                    {isDirectMode ? 'Raw Dataset Model (Top 10)' : 'Corrupted Model (Top 10)'}
+                  </h4>
                   <div className="w-full h-80">
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart
-                        data={baselineShap}
+                        data={corruptedShap}
                         layout="vertical"
-                        margin={{ top: 5, right: 30, left: 40, bottom: 5 }}
+                        margin={{ top: 5, right: 20, left: 30, bottom: 5 }}
                       >
                         <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} stroke="#E5E7EB" />
-                        <XAxis type="number" tick={{ fontSize: 12, fill: '#6B7280' }} axisLine={false} tickLine={false} />
-                        <YAxis dataKey="name" type="category" tick={{ fontSize: 12, fill: '#4B5563' }} axisLine={false} tickLine={false} />
+                        <XAxis type="number" tick={{ fontSize: 11, fill: '#6B7280' }} axisLine={false} tickLine={false} />
+                        <YAxis dataKey="name" type="category" width={90} tick={{ fontSize: 11, fill: '#4B5563' }} axisLine={false} tickLine={false} />
                         <Tooltip 
                           cursor={{ fill: '#F3F4F6' }}
                           contentStyle={{ borderRadius: '8px', border: '1px solid #E5E7EB', fontSize: '12px' }}
                           formatter={(value: any, _name: any, props: any) => [Number(value).toFixed(4), props.payload.fullName]}
                         />
-                        <Bar dataKey="value" fill="#3B82F6" radius={[0, 4, 4, 0]} barSize={20} />
+                        <Bar dataKey="value" fill="#EF4444" radius={[0, 4, 4, 0]} barSize={18} />
                       </BarChart>
                     </ResponsiveContainer>
                   </div>
                 </div>
               ) : (
                 <div className="border border-gray-200 rounded-lg p-5 flex items-center justify-center text-sm text-gray-500 bg-gray-50">
-                  {shap_results.baseline?.error_message || 'Baseline SHAP unavailable.'}
+                  {shap_results.corrupted?.error_message || 'Corrupted SHAP unavailable.'}
                 </div>
               )}
 
               {/* Remediated SHAP */}
               {shap_results.remediated?.status === 'SUCCESS' ? (
-                <div className="border border-gray-200 rounded-lg p-5">
-                  <h4 className="font-semibold text-gray-800 text-sm mb-4 text-center">Remediated Model (Top 10)</h4>
+                <div className="border border-green-100 rounded-lg p-5 bg-green-50/10">
+                  <h4 className="font-semibold text-green-900 text-sm mb-4 text-center">Remediated Model (Top 10)</h4>
                   <div className="w-full h-80">
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart
                         data={remediatedShap}
                         layout="vertical"
-                        margin={{ top: 5, right: 30, left: 40, bottom: 5 }}
+                        margin={{ top: 5, right: 20, left: 30, bottom: 5 }}
                       >
                         <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} stroke="#E5E7EB" />
-                        <XAxis type="number" tick={{ fontSize: 12, fill: '#6B7280' }} axisLine={false} tickLine={false} />
-                        <YAxis dataKey="name" type="category" tick={{ fontSize: 12, fill: '#4B5563' }} axisLine={false} tickLine={false} />
+                        <XAxis type="number" tick={{ fontSize: 11, fill: '#6B7280' }} axisLine={false} tickLine={false} />
+                        <YAxis dataKey="name" type="category" width={90} tick={{ fontSize: 11, fill: '#4B5563' }} axisLine={false} tickLine={false} />
                         <Tooltip 
                           cursor={{ fill: '#F3F4F6' }}
                           contentStyle={{ borderRadius: '8px', border: '1px solid #E5E7EB', fontSize: '12px' }}
                           formatter={(value: any, _name: any, props: any) => [Number(value).toFixed(4), props.payload.fullName]}
                         />
-                        <Bar dataKey="value" fill="#10B981" radius={[0, 4, 4, 0]} barSize={20} />
+                        <Bar dataKey="value" fill="#10B981" radius={[0, 4, 4, 0]} barSize={18} />
                       </BarChart>
                     </ResponsiveContainer>
                   </div>

@@ -73,12 +73,24 @@ export default function DatasetPage() {
           <p className="text-sm text-gray-500 mt-1">Upload a tabular CSV dataset to begin</p>
         </div>
         {profile && (
-          <button 
-            onClick={() => navigate('/experiment')}
-            className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-blue-700 transition-colors shadow-sm"
-          >
-            Configure Experiment <ArrowRight size={16} />
-          </button>
+          <div className="flex flex-wrap gap-2">
+            {(profile.missing_values.total_missing > 0 ||
+              profile.duplicates > 0 ||
+              Object.values(profile.outliers_iqr || {}).some(o => o.outliers_count > 0)) && (
+              <button 
+                onClick={() => navigate('/experiment?mode=direct')}
+                className="flex items-center gap-2 bg-emerald-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-emerald-700 transition-colors shadow-sm"
+              >
+                Remediate Existing Issues <ArrowRight size={16} />
+              </button>
+            )}
+            <button 
+              onClick={() => navigate('/experiment?mode=controlled')}
+              className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-blue-700 transition-colors shadow-sm"
+            >
+              Configure Experiment <ArrowRight size={16} />
+            </button>
+          </div>
         )}
       </div>
 
@@ -146,6 +158,28 @@ export default function DatasetPage() {
             </button>
           </div>
 
+          {(profile.missing_values.total_missing > 0 ||
+            profile.duplicates > 0 ||
+            Object.values(profile.outliers_iqr || {}).some(o => o.outliers_count > 0)) && (
+            <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <AlertCircle className="text-amber-600 mt-0.5 shrink-0" size={18} />
+                <div className="text-sm text-amber-900">
+                  <span className="font-semibold">Pre-existing data quality defects detected:</span>{' '}
+                  {profile.missing_values.total_missing} missing cells, {profile.duplicates} duplicate rows, and{' '}
+                  {Object.values(profile.outliers_iqr || {}).reduce((acc, o) => acc + (o.outliers_count || 0), 0)} IQR outliers.
+                  You can clean this dataset directly using <span className="font-medium">Direct Remediation Mode</span> or run synthetic benchmarks.
+                </div>
+              </div>
+              <button
+                onClick={() => navigate('/experiment?mode=direct')}
+                className="shrink-0 bg-amber-600 text-white px-3.5 py-1.5 rounded-md text-xs font-medium hover:bg-amber-700 transition-colors"
+              >
+                Clean This Dataset
+              </button>
+            </div>
+          )}
+
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             <div className="bg-white p-5 rounded-lg border border-gray-200 shadow-sm flex flex-col justify-center">
               <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Total Rows</span>
@@ -176,6 +210,7 @@ export default function DatasetPage() {
                     <tr>
                       <th className="px-5 py-3 font-medium">Column</th>
                       <th className="px-5 py-3 font-medium">Missing %</th>
+                      <th className="px-5 py-3 font-medium">IQR Outliers</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
@@ -186,10 +221,13 @@ export default function DatasetPage() {
                           <td className="px-5 py-3 text-gray-600">
                             {profile.missing_values.percentages[col]?.toFixed(1) || '0.0'}%
                           </td>
+                          <td className="px-5 py-3 text-gray-600">
+                            {profile.outliers_iqr?.[col]?.outliers_count ?? 0}
+                          </td>
                         </tr>
                       ))
                     ) : (
-                      <tr><td colSpan={2} className="px-5 py-4 text-center text-gray-500">No numerical columns found</td></tr>
+                      <tr><td colSpan={3} className="px-5 py-4 text-center text-gray-500">No numerical columns found</td></tr>
                     )}
                   </tbody>
                 </table>

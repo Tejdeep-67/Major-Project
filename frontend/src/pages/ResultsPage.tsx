@@ -1,5 +1,5 @@
 import { useLocation, Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { CheckCircle2, AlertCircle, Database, ArrowRight, Loader2 } from 'lucide-react';
+import { CheckCircle2, AlertCircle, Database, ArrowRight, Loader2, Download } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import type { ResearchRunResult, ExperimentResult } from '../types';
 import { useState, useEffect } from 'react';
@@ -110,43 +110,50 @@ export default function ResultsPage() {
     return (val * 100).toFixed(2) + '%';
   };
 
+  const isDirectMode = result.run_mode === 'direct' || !result.baseline;
   const baselineMetrics = result.baseline?.ml_evaluation?.metrics;
   const corruptedMetrics = result.corrupted?.ml_evaluation?.metrics;
   const remediatedMetrics = result.remediated?.ml_evaluation?.metrics;
 
+  const getSeverityTier = (sev: number) => {
+    if (sev <= 0.15) return 'Low';
+    if (sev <= 0.35) return 'Medium';
+    return 'High';
+  };
+
   const chartData = [
     {
       name: 'Accuracy',
-      Baseline: baselineMetrics?.accuracy || 0,
-      Corrupted: corruptedMetrics?.accuracy || 0,
+      ...(isDirectMode ? {} : { Baseline: baselineMetrics?.accuracy || 0 }),
+      [isDirectMode ? 'Raw Dataset' : 'Corrupted']: corruptedMetrics?.accuracy || 0,
       Remediated: remediatedMetrics?.accuracy || 0,
     },
     {
       name: 'F1 Score',
-      Baseline: baselineMetrics?.f1_score || 0,
-      Corrupted: corruptedMetrics?.f1_score || 0,
+      ...(isDirectMode ? {} : { Baseline: baselineMetrics?.f1_score || 0 }),
+      [isDirectMode ? 'Raw Dataset' : 'Corrupted']: corruptedMetrics?.f1_score || 0,
       Remediated: remediatedMetrics?.f1_score || 0,
     },
     {
       name: 'Precision',
-      Baseline: baselineMetrics?.precision || 0,
-      Corrupted: corruptedMetrics?.precision || 0,
+      ...(isDirectMode ? {} : { Baseline: baselineMetrics?.precision || 0 }),
+      [isDirectMode ? 'Raw Dataset' : 'Corrupted']: corruptedMetrics?.precision || 0,
       Remediated: remediatedMetrics?.precision || 0,
     },
     {
       name: 'Recall',
-      Baseline: baselineMetrics?.recall || 0,
-      Corrupted: corruptedMetrics?.recall || 0,
+      ...(isDirectMode ? {} : { Baseline: baselineMetrics?.recall || 0 }),
+      [isDirectMode ? 'Raw Dataset' : 'Corrupted']: corruptedMetrics?.recall || 0,
       Remediated: remediatedMetrics?.recall || 0,
     }
   ];
 
   // Optional ROC AUC if valid
-  if (baselineMetrics?.roc_auc != null) {
+  if (corruptedMetrics?.roc_auc != null || baselineMetrics?.roc_auc != null) {
     chartData.push({
       name: 'ROC AUC',
-      Baseline: baselineMetrics.roc_auc || 0,
-      Corrupted: corruptedMetrics?.roc_auc || 0,
+      ...(isDirectMode ? {} : { Baseline: baselineMetrics?.roc_auc || 0 }),
+      [isDirectMode ? 'Raw Dataset' : 'Corrupted']: corruptedMetrics?.roc_auc || 0,
       Remediated: remediatedMetrics?.roc_auc || 0,
     });
   }
@@ -156,8 +163,14 @@ export default function ResultsPage() {
     const b = baselineMetrics?.f1_score;
     const c = corruptedMetrics?.f1_score;
     const r = remediatedMetrics?.f1_score;
-    if (b == null || c == null || r == null) return null;
-    
+    if (c == null || r == null) return null;
+    if (isDirectMode || b == null) {
+      return {
+        drop: null,
+        recovery: (r - c).toFixed(4),
+        gap: null,
+      };
+    }
     return {
       drop: (b - c).toFixed(4),
       recovery: (r - c).toFixed(4),
@@ -172,18 +185,34 @@ export default function ResultsPage() {
       {/* Header */}
       <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm flex flex-col md:flex-row md:items-start justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 mb-1">
+          <div className="flex flex-wrap items-center gap-2 mb-1">
             <span className="bg-green-100 text-green-700 px-2 py-0.5 rounded text-xs font-semibold uppercase tracking-wider flex items-center gap-1">
               <CheckCircle2 size={12} /> Success
             </span>
+            <span className={`px-2 py-0.5 rounded text-xs font-semibold uppercase tracking-wider ${
+              isDirectMode ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800'
+            }`}>
+              {isDirectMode ? 'Direct Remediation' : 'Controlled Benchmark'}
+            </span>
             <span className="text-xs text-gray-400 font-mono">{result.research_run_id}</span>
           </div>
-          <h2 className="text-2xl font-bold text-gray-900 mt-2">Research Run Results</h2>
+          <h2 className="text-2xl font-bold text-gray-900 mt-2">
+            {isDirectMode ? 'Dataset Remediation Results' : 'Research Run Results'}
+          </h2>
           <p className="text-sm text-gray-500 mt-1 flex items-center gap-2">
             <Database size={14} /> {result.dataset_name} | Target: {result.target_column}
           </p>
         </div>
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3">
+          {result.remediated_download_available && (
+            <a
+              href={`${apiClient.defaults.baseURL}/experiments/${result.research_run_id}/download`}
+              download
+              className="flex items-center gap-1.5 px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm font-medium hover:bg-emerald-700 transition-colors shadow-sm"
+            >
+              <Download size={15} /> Download Cleaned CSV
+            </a>
+          )}
           <Link to="/experiment" className="px-4 py-2 bg-gray-50 border border-gray-200 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-100 transition-colors">
             Run Another
           </Link>
@@ -197,11 +226,17 @@ export default function ResultsPage() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <div className="bg-white p-4 rounded-lg border border-gray-200 shadow-sm">
           <span className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">DQ Problem</span>
-          <span className="text-sm font-medium text-gray-900">{result.corruption_type}</span>
+          <span className="text-sm font-medium text-gray-900">
+            {isDirectMode ? 'Pre-existing Defects' : result.corruption_type}
+          </span>
         </div>
         <div className="bg-white p-4 rounded-lg border border-gray-200 shadow-sm">
           <span className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Severity</span>
-          <span className="text-sm font-medium text-gray-900">{(result.corruption_severity * 100).toFixed(0)}%</span>
+          <span className="text-sm font-medium text-gray-900">
+            {isDirectMode
+              ? 'As-Uploaded'
+              : `${(result.corruption_severity * 100).toFixed(0)}% (${getSeverityTier(result.corruption_severity)})`}
+          </span>
         </div>
         <div className="bg-white p-4 rounded-lg border border-gray-200 shadow-sm">
           <span className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Remediation</span>
@@ -217,22 +252,24 @@ export default function ResultsPage() {
       <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
         <h3 className="text-sm font-semibold text-gray-900 mb-6 uppercase tracking-wider">Experiment Progression</h3>
         <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-          {/* Baseline */}
-          <div className="flex-1 w-full bg-gray-50 p-5 rounded-lg border border-gray-200 text-center relative">
-            <h4 className="font-semibold text-gray-900 mb-1">Baseline</h4>
-            <p className="text-xs text-gray-500 mb-3">Clean Data</p>
-            <div className="inline-block bg-white px-3 py-1 rounded border border-gray-200 shadow-sm text-sm font-bold text-blue-600">
-              Acc: {formatMetric(baselineMetrics?.accuracy)}
-            </div>
-          </div>
-          
-          <div className="text-gray-300 hidden md:block"><ArrowRight size={24} /></div>
-          <div className="text-gray-300 md:hidden"><ArrowRight size={24} className="rotate-90" /></div>
+          {!isDirectMode && (
+            <>
+              <div className="flex-1 w-full bg-gray-50 p-5 rounded-lg border border-gray-200 text-center relative">
+                <h4 className="font-semibold text-gray-900 mb-1">Baseline</h4>
+                <p className="text-xs text-gray-500 mb-3">Clean Reference Data</p>
+                <div className="inline-block bg-white px-3 py-1 rounded border border-gray-200 shadow-sm text-sm font-bold text-blue-600">
+                  Acc: {formatMetric(baselineMetrics?.accuracy)}
+                </div>
+              </div>
+              <div className="text-gray-300 hidden md:block"><ArrowRight size={24} /></div>
+              <div className="text-gray-300 md:hidden"><ArrowRight size={24} className="rotate-90" /></div>
+            </>
+          )}
 
-          {/* Corrupted */}
+          {/* Corrupted / Raw */}
           <div className="flex-1 w-full bg-red-50/50 p-5 rounded-lg border border-red-100 text-center relative">
-            <h4 className="font-semibold text-red-900 mb-1">Corrupted</h4>
-            <p className="text-xs text-red-500 mb-3">{result.corruption_type}</p>
+            <h4 className="font-semibold text-red-900 mb-1">{isDirectMode ? 'Raw Dataset' : 'Corrupted'}</h4>
+            <p className="text-xs text-red-500 mb-3">{isDirectMode ? 'As-Uploaded (Unremediated)' : result.corruption_type}</p>
             <div className="inline-block bg-white px-3 py-1 rounded border border-red-200 shadow-sm text-sm font-bold text-red-600">
               Acc: {formatMetric(corruptedMetrics?.accuracy)}
             </div>
@@ -264,39 +301,39 @@ export default function ResultsPage() {
               <thead className="text-xs text-gray-500 bg-gray-50 uppercase">
                 <tr>
                   <th className="px-6 py-4 font-medium">Metric</th>
-                  <th className="px-6 py-4 font-medium text-blue-700">Baseline</th>
-                  <th className="px-6 py-4 font-medium text-red-700">Corrupted</th>
+                  {!isDirectMode && <th className="px-6 py-4 font-medium text-blue-700">Baseline</th>}
+                  <th className="px-6 py-4 font-medium text-red-700">{isDirectMode ? 'Raw Dataset' : 'Corrupted'}</th>
                   <th className="px-6 py-4 font-medium text-green-700">Remediated</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
                 <tr className="hover:bg-gray-50">
                   <td className="px-6 py-4 font-medium text-gray-900">Accuracy</td>
-                  <td className="px-6 py-4 text-gray-700 font-mono">{formatMetric(baselineMetrics?.accuracy)}</td>
+                  {!isDirectMode && <td className="px-6 py-4 text-gray-700 font-mono">{formatMetric(baselineMetrics?.accuracy)}</td>}
                   <td className="px-6 py-4 text-gray-700 font-mono">{formatMetric(corruptedMetrics?.accuracy)}</td>
                   <td className="px-6 py-4 text-gray-700 font-mono">{formatMetric(remediatedMetrics?.accuracy)}</td>
                 </tr>
                 <tr className="hover:bg-gray-50">
                   <td className="px-6 py-4 font-medium text-gray-900">F1 Score</td>
-                  <td className="px-6 py-4 text-gray-700 font-mono">{formatMetric(baselineMetrics?.f1_score)}</td>
+                  {!isDirectMode && <td className="px-6 py-4 text-gray-700 font-mono">{formatMetric(baselineMetrics?.f1_score)}</td>}
                   <td className="px-6 py-4 text-gray-700 font-mono">{formatMetric(corruptedMetrics?.f1_score)}</td>
                   <td className="px-6 py-4 text-gray-700 font-mono">{formatMetric(remediatedMetrics?.f1_score)}</td>
                 </tr>
                 <tr className="hover:bg-gray-50">
                   <td className="px-6 py-4 font-medium text-gray-900">Precision</td>
-                  <td className="px-6 py-4 text-gray-700 font-mono">{formatMetric(baselineMetrics?.precision)}</td>
+                  {!isDirectMode && <td className="px-6 py-4 text-gray-700 font-mono">{formatMetric(baselineMetrics?.precision)}</td>}
                   <td className="px-6 py-4 text-gray-700 font-mono">{formatMetric(corruptedMetrics?.precision)}</td>
                   <td className="px-6 py-4 text-gray-700 font-mono">{formatMetric(remediatedMetrics?.precision)}</td>
                 </tr>
                 <tr className="hover:bg-gray-50">
                   <td className="px-6 py-4 font-medium text-gray-900">Recall</td>
-                  <td className="px-6 py-4 text-gray-700 font-mono">{formatMetric(baselineMetrics?.recall)}</td>
+                  {!isDirectMode && <td className="px-6 py-4 text-gray-700 font-mono">{formatMetric(baselineMetrics?.recall)}</td>}
                   <td className="px-6 py-4 text-gray-700 font-mono">{formatMetric(corruptedMetrics?.recall)}</td>
                   <td className="px-6 py-4 text-gray-700 font-mono">{formatMetric(remediatedMetrics?.recall)}</td>
                 </tr>
                 <tr className="hover:bg-gray-50">
                   <td className="px-6 py-4 font-medium text-gray-900">ROC AUC</td>
-                  <td className="px-6 py-4 text-gray-700 font-mono">{formatMetric(baselineMetrics?.roc_auc)}</td>
+                  {!isDirectMode && <td className="px-6 py-4 text-gray-700 font-mono">{formatMetric(baselineMetrics?.roc_auc)}</td>}
                   <td className="px-6 py-4 text-gray-700 font-mono">{formatMetric(corruptedMetrics?.roc_auc)}</td>
                   <td className="px-6 py-4 text-gray-700 font-mono">{formatMetric(remediatedMetrics?.roc_auc)}</td>
                 </tr>
@@ -322,8 +359,8 @@ export default function ResultsPage() {
                   contentStyle={{ borderRadius: '8px', border: '1px solid #E5E7EB', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)' }}
                 />
                 <Legend iconType="circle" wrapperStyle={{ fontSize: '12px' }} />
-                <Bar dataKey="Baseline" fill="#3B82F6" radius={[2, 2, 0, 0]} />
-                <Bar dataKey="Corrupted" fill="#EF4444" radius={[2, 2, 0, 0]} />
+                {!isDirectMode && <Bar dataKey="Baseline" fill="#3B82F6" radius={[2, 2, 0, 0]} />}
+                <Bar dataKey={isDirectMode ? 'Raw Dataset' : 'Corrupted'} fill="#EF4444" radius={[2, 2, 0, 0]} />
                 <Bar dataKey="Remediated" fill="#10B981" radius={[2, 2, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
@@ -337,18 +374,26 @@ export default function ResultsPage() {
           <h3 className="font-semibold text-gray-800 text-sm mb-4">Remediation Effect (F1 Score)</h3>
           {f1Diff ? (
             <div className="space-y-4">
-              <div className="flex justify-between items-center pb-3 border-b border-gray-100">
-                <span className="text-sm text-gray-600">Degradation (Baseline → Corrupted)</span>
-                <span className="font-mono text-sm text-red-600 font-medium">-{f1Diff.drop}</span>
+              {f1Diff.drop !== null && (
+                <div className="flex justify-between items-center pb-3 border-b border-gray-100">
+                  <span className="text-sm text-gray-600">Degradation (Baseline → Corrupted)</span>
+                  <span className="font-mono text-sm text-red-600 font-medium">-{f1Diff.drop}</span>
+                </div>
+              )}
+              <div className={`flex justify-between items-center ${f1Diff.gap !== null ? 'pb-3 border-b border-gray-100' : ''}`}>
+                <span className="text-sm text-gray-600">
+                  {isDirectMode ? 'Improvement (Raw → Remediated)' : 'Recovery (Corrupted → Remediated)'}
+                </span>
+                <span className={`font-mono text-sm font-medium ${Number(f1Diff.recovery) >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                  {Number(f1Diff.recovery) >= 0 ? `+${f1Diff.recovery}` : f1Diff.recovery}
+                </span>
               </div>
-              <div className="flex justify-between items-center pb-3 border-b border-gray-100">
-                <span className="text-sm text-gray-600">Recovery (Corrupted → Remediated)</span>
-                <span className="font-mono text-sm text-green-600 font-medium">+{f1Diff.recovery}</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-sm text-gray-600">Final Gap (Baseline vs Remediated)</span>
-                <span className="font-mono text-sm text-gray-900 font-medium">{f1Diff.gap}</span>
-              </div>
+              {f1Diff.gap !== null && (
+                <div className="flex justify-between items-center">
+                  <span className="text-sm text-gray-600">Final Gap (Baseline vs Remediated)</span>
+                  <span className="font-mono text-sm text-gray-900 font-medium">{f1Diff.gap}</span>
+                </div>
+              )}
             </div>
           ) : (
             <p className="text-sm text-gray-500">Metrics unavailable for calculation.</p>

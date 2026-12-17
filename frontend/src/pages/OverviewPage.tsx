@@ -14,16 +14,22 @@ export default function OverviewPage() {
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
       <div className="bg-white p-8 rounded-xl border border-gray-200 shadow-sm">
-        <h1 className="text-2xl font-bold text-gray-900 mb-3">Data Quality Remediation in Tabular Machine Learning</h1>
+        <h1 className="text-2xl font-bold text-gray-900 mb-3">Evaluating Data Quality Remediation for Machine Learning on Tabular Data</h1>
         <p className="text-gray-600 max-w-3xl leading-relaxed">
-          A systematic experimental platform designed to study how data quality problems (like missing values, outliers, and class imbalance) degrade machine learning performance, and how different remediation strategies recover that performance.
+          A systematic research platform designed to evaluate how tabular data quality defects (Missing Values, Outliers, Duplicate Records, Mislabeled Data, and Class Imbalance) degrade machine learning performance across five classifiers (Logistic Regression, Decision Tree, Random Forest, SVM, and XGBoost), and how targeted remediation strategies restore predictive reliability.
         </p>
-        <div className="mt-6">
+        <div className="mt-6 flex flex-wrap gap-3">
           <Link 
             to="/dataset" 
             className="inline-flex items-center gap-2 bg-blue-600 text-white px-5 py-2.5 rounded-lg font-medium hover:bg-blue-700 transition-colors"
           >
             Start Experiment <ArrowRight size={18} />
+          </Link>
+          <Link 
+            to="/compare" 
+            className="inline-flex items-center gap-2 bg-white border border-gray-300 text-gray-700 px-5 py-2.5 rounded-lg font-medium hover:bg-gray-50 transition-colors"
+          >
+            Compare Research Runs
           </Link>
         </div>
       </div>
@@ -55,15 +61,15 @@ export default function OverviewPage() {
       
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="bg-white p-6 rounded-lg border border-gray-200 shadow-sm">
-          <h3 className="font-semibold text-gray-900 mb-2">Controlled Corruption</h3>
+          <h3 className="font-semibold text-gray-900 mb-2">Controlled Benchmark Mode (Clean → Corrupt → Remediate)</h3>
           <p className="text-sm text-gray-600 leading-relaxed">
-            The platform introduces systematic, reproducible data quality issues into a clean dataset. By holding the random seed and ML model constant, we can perfectly isolate the impact of the data quality degradation.
+            Starts from a clean reference dataset and injects reproducible defects across Low, Medium, and High severity tiers. Holding the train/test split and random seed constant, the platform evaluates Baseline, Corrupted, and Remediated streams alongside McNemar&apos;s significance test and SHAP explainability.
           </p>
         </div>
         <div className="bg-white p-6 rounded-lg border border-gray-200 shadow-sm">
-          <h3 className="font-semibold text-gray-900 mb-2">Algorithmic Remediation</h3>
+          <h3 className="font-semibold text-gray-900 mb-2">Direct Remediation Mode (Already-Corrupted Datasets)</h3>
           <p className="text-sm text-gray-600 leading-relaxed">
-            Apply statistical and machine learning techniques (like KNN Imputation, Isolation Forests, or SMOTE) to attempt to recover the original signal. The platform tracks baseline, corrupted, and remediated states side-by-side.
+            Already have a messy real-world CSV? Switch to Direct Remediation to automatically detect and repair existing duplicates, missing values, outliers, and class imbalance—measuring Raw vs. Remediated accuracy and exporting the cleaned CSV dataset.
           </p>
         </div>
       </div>
