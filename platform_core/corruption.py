@@ -40,6 +40,10 @@ class MissingValueCorruptor(BaseCorruptor):
         n_missing = int(total_cells * self.severity)
         
         if n_missing > 0:
+            # Cast integer columns to float upfront so NaN assignment works in strict pandas 3.0+
+            for c_name in cols_to_corrupt:
+                if pd.api.types.is_integer_dtype(df_corrupted[c_name]):
+                    df_corrupted[c_name] = df_corrupted[c_name].astype(float)
             # Flatten indices, sample, and convert back to 2D coordinates
             flat_indices = np.random.choice(total_cells, n_missing, replace=False)
             rows = flat_indices // len(cols_to_corrupt)
@@ -85,6 +89,10 @@ class OutlierCorruptor(BaseCorruptor):
         
         outliers_injected = 0
         if n_outliers > 0:
+            # Cast integer columns to float upfront so float outlier values do not fail in pandas 3.0+
+            for col in numerical_cols:
+                if pd.api.types.is_integer_dtype(df_corrupted[col]):
+                    df_corrupted[col] = df_corrupted[col].astype(float)
             row_indices = np.random.choice(n_rows, n_outliers, replace=False)
             
             for row_idx in row_indices:

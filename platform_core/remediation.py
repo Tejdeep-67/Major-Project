@@ -64,6 +64,9 @@ class MissingValueRemediator(BaseRemediator):
 
         remediated_cols: List[str] = []
         if numerical_cols:
+            df_train_rem[numerical_cols] = df_train_rem[numerical_cols].astype(float)
+            if df_test_rem is not None:
+                df_test_rem[numerical_cols] = df_test_rem[numerical_cols].astype(float)
             if self.strategy in ['mean', 'median']:
                 imputer = SimpleImputer(strategy=self.strategy)
             else:
@@ -154,23 +157,29 @@ class OutlierRemediator(BaseRemediator):
         
         if self.strategy == 'iqr':
             for col in numerical_cols:
+                df_remediated[col] = df_remediated[col].astype(float)
+                if df_test_rem is not None:
+                    df_test_rem[col] = df_test_rem[col].astype(float)
                 q1 = df_remediated[col].quantile(0.25)
                 q3 = df_remediated[col].quantile(0.75)
                 iqr = q3 - q1
-                lower_bound = q1 - self.threshold * iqr
-                upper_bound = q3 + self.threshold * iqr
+                lower_bound = float(q1 - self.threshold * iqr)
+                upper_bound = float(q3 + self.threshold * iqr)
                 df_remediated[col] = df_remediated[col].clip(lower=lower_bound, upper=upper_bound)
                 if df_test_rem is not None:
                     df_test_rem[col] = df_test_rem[col].clip(lower=lower_bound, upper=upper_bound)
                 
         elif self.strategy == 'z-score':
             for col in numerical_cols:
+                df_remediated[col] = df_remediated[col].astype(float)
+                if df_test_rem is not None:
+                    df_test_rem[col] = df_test_rem[col].astype(float)
                 mean_val = df_remediated[col].mean()
                 std_val = df_remediated[col].std()
                 if pd.isna(std_val) or std_val == 0:
                     continue
-                lower_bound = mean_val - self.threshold * std_val
-                upper_bound = mean_val + self.threshold * std_val
+                lower_bound = float(mean_val - self.threshold * std_val)
+                upper_bound = float(mean_val + self.threshold * std_val)
                 df_remediated[col] = df_remediated[col].clip(lower=lower_bound, upper=upper_bound)
                 if df_test_rem is not None:
                     df_test_rem[col] = df_test_rem[col].clip(lower=lower_bound, upper=upper_bound)
