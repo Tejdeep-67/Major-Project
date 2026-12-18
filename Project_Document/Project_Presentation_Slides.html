@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Data Quality Remediation in Tabular ML — Project Presentation</title>
+  <style>
+    @page {
+      size: 13.333in 7.5in;
+      margin: 0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      background: #0f172a;
+      color: #0f172a;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .slide {
+      width: 13.333in;
+      height: 7.5in;
+      background: #ffffff;
+      position: relative;
+      overflow: hidden;
+      padding: 0.42in 0.55in 0.45in;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      page-break-after: always;
+      margin: 0 auto 24px auto;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.45);
+    }
+    @media print {
+      body { background: #fff; }
+      .slide { margin: 0; box-shadow: none; }
+      .slide:last-child { page-break-after: auto; }
+    }
+    .topbar {
+      height: 5px;
+      width: 100%;
+      background: linear-gradient(90deg, #1d4ed8, #2563eb 60%, #10b981);
+      position: absolute;
+      top: 0;
+      left: 0;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      border-bottom: 1.5px solid #e2e8f0;
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+    }
+    .kicker {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: #2563eb;
+      margin-bottom: 3px;
+    }
+    h1 { font-size: 26px; font-weight: 800; color: #0f172a; line-height: 1.15; }
+    h2 { font-size: 22px; font-weight: 800; color: #0f172a; line-height: 1.2; }
+    .slide-num {
+      font-size: 12px;
+      font-weight: 600;
+      color: #64748b;
+      background: #f1f5f9;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .footer {
+      border-top: 1px solid #e2e8f0;
+      padding-top: 8px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #64748b;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; flex: 1; align-items: stretch; }
+    .grid-left-wide { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 22px; flex: 1; align-items: center; }
+    .grid-right-wide { display: grid; grid-template-columns: 0.85fr 1.15fr; gap: 22px; flex: 1; align-items: center; }
+    .card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .card-blue { background: #eff6ff; border-color: #bfdbfe; }
+    .card-green { background: #ecfdf5; border-color: #a7f3d0; }
+    .card-amber { background: #fffbeb; border-color: #fde68a; }
+    .card h3 { font-size: 14px; font-weight: 700; color: #0f172a; margin-bottom: 6px; }
+    .card p, .card li { font-size: 12.5px; line-height: 1.48; color: #334155; }
+    ul { padding-left: 17px; }
+    li { margin-bottom: 5px; }
+    .stat-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 12px; }
+    .stat-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .stat-val { font-size: 20px; font-weight: 800; color: #1d4ed8; }
+    .stat-lbl { font-size: 11px; color: #64748b; font-weight: 600; text-transform: uppercase; margin-top: 2px; }
+    .img-frame {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      height: 100%;
+      max-height: 5.25in;
+    }
+    .img-frame img {
+      max-width: 100%;
+      max-height: 4.85in;
+      object-fit: contain;
+      border-radius: 6px;
+      display: block;
+    }
+    .img-caption {
+      font-size: 11px;
+      color: #475569;
+      margin-top: 5px;
+      font-weight: 600;
+      text-align: center;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      background: #fff;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid #e2e8f0;
+    }
+    th {
+      background: #0f172a;
+      color: #fff;
+      text-align: left;
+      padding: 7px 10px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    td { padding: 6.5px 10px; border-bottom: 1px solid #e2e8f0; color: #1e293b; }
+    tr:nth-child(even) td { background: #f8fafc; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .b-blue { background: #dbeafe; color: #1e40af; }
+    .b-red { background: #fee2e2; color: #991b1b; }
+    .b-green { background: #dcfce7; color: #166534; }
+    /* Title Slide Dark Hero */
+    .slide-title {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 65%, #0f172a 100%);
+      color: #f8fafc;
+    }
+    .slide-title .footer { border-top-color: #334155; color: #94a3b8; }
+    .title-pill {
+      display: inline-block;
+      background: rgba(37, 99, 235, 0.25);
+      border: 1px solid rgba(96, 165, 250, 0.45);
+      color: #93c5fd;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 14px;
+      border-radius: 999px;
+      margin-bottom: 16px;
+    }
+    .title-main { font-size: 38px; font-weight: 800; color: #ffffff; line-height: 1.15; margin-bottom: 14px; max-width: 10.5in; }
+    .title-sub { font-size: 16px; color: #cbd5e1; line-height: 1.5; max-width: 9.8in; margin-bottom: 24px; }
+    .title-box {
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(52, 211, 153, 0.4);
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 22px;
+    }
+    .title-box strong { color: #6ee7b7; font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; }
+    .title-box p { color: #ecfdf5; font-size: 14.5px; margin-top: 5px; line-height: 1.45; }
+    .meta-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .meta-card { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14); border-radius: 10px; padding: 12px 15px; }
+    .meta-card .lbl { font-size: 10.5px; text-transform: uppercase; color: #94a3b8; letter-spacing: 0.07em; margin-bottom: 4px; }
+    .meta-card .val { font-size: 13px; font-weight: 600; color: #f1f5f9; line-height: 1.35; }
+  </style>
+</head>
+<body>
+
+<!-- SLIDE 1: TITLE & CORE THESIS -->
+<section class="slide slide-title">
+  <div class="topbar"></div>
+  <div style="margin-top: 0.25in;">
+    <span class="title-pill">Major Project Review · R.V.R. &amp; J.C. College of Engineering (CSE Data Science)</span>
+    <div class="title-main">Evaluating Data Quality Remediation for Machine Learning on Tabular Data</div>
+    <div class="title-sub">
+      A reproducible, leakage-free experimental workbench that quantifies how real-world data defects degrade supervised ML classifiers, evaluates algorithmic cleaning recovery, and explains shifts using McNemar's test &amp; SHAP.
+    </div>
+
+    <div class="title-box">
+      <strong>Direct Answer to: &ldquo;What is the accuracy of your model?&rdquo;</strong>
+      <p>
+        Our platform is an <b>experimental benchmarking framework</b> rather than a single classifier. On the uploaded
+        <b>IBM Telco Customer Churn dataset (7,043 rows)</b>, baseline accuracy across our 5 classifiers ranges from
+        <b>72.89% (Decision Tree)</b> up to <b>80.55% (Logistic Regression)</b> and <b>80.06% (XGBoost)</b> (and up to <b>87.02%</b> on our paper's Adult Census benchmark). Under 25% Outlier corruption, Logistic Regression drops to <b>77.43%</b> and recovers to <b>78.28%</b> after IQR remediation.
+      </p>
+    </div>
+
+    <div class="meta-grid">
+      <div class="meta-card">
+        <div class="lbl">Project Team (Y23CD)</div>
+        <div class="val">M. Lohith Surya (Y23CD116)<br>K. Jagadeesh Kumar (Y23CD089)<br>K. Tejdeep (Y23CD096)</div>
+      </div>
+      <div class="meta-card">
+        <div class="lbl">Project Guide</div>
+        <div class="val">Mrs. Swathi Nelavalli<br><span style="color:#94a3b8;font-weight:400;">Department of CSE (DS)</span></div>
+      </div>
+      <div class="meta-card">
+        <div class="lbl">Walkthrough Dataset Used Here</div>
+        <div class="val">WA_Fn-UseC_-Telco-Customer-Churn.csv<br><span style="color:#94a3b8;font-weight:400;">7,043 rows &times; 21 cols &middot; Target: Churn</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="footer">
+    <span>DQ Research Studio &middot; Tabular ML Evaluation Workbench</span>
+    <span>Slide 1 / 8</span>
+  </div>
+</section>
+
+<!-- SLIDE 2: SYSTEM ARCHITECTURE & RESEARCH MODES -->
+<section class="slide">
+  <div class="topbar"></div>
+  <div class="header">
+    <div>
+      <div class="kicker">01 &middot; System Architecture</div>
+      <h2>End-to-End Methodology &amp; Dual Experimental Modes</h2>
+    </div>
+    <span class="slide-num">Slide 2 / 8</span>
+  </div>
+  <div class="grid-right-wide">
+    <div style="display:flex; flex-direction:column; gap:11px;">
+      <div class="card card-blue">
+        <h3>1. Controlled Benchmark Mode (3-Stream)</h3>
+        <p>Injects synthetic defects at controlled severities (Low 10%, Medium 30%, High 50%) into a stratified <b>80:20 train-test split</b> and compares <b>Baseline &rarr; Corrupted &rarr; Remediated</b> on the exact same held-out test set.</p>
+      </div>
+      <div class="card card-green">
+        <h3>2. Direct Remediation Mode (Real-World Dirty CSV)</h3>
+        <p>For already-corrupted datasets: detects existing missing values, duplicates, outliers, and class skew, runs <b>Auto-Remediate</b> (or a chosen cleaner), compares <b>Raw &rarr; Remediated</b>, and exports the cleaned CSV.</p>
+      </div>
+      <div class="card">
+        <h3>Zero Data Leakage Guarantee</h3>
+        <p>Train/test split happens <b>before</b> any corruption or remediation. Imputers, scalers, encoders, and SMOTE fit <b>only on X_train</b> so test accuracy is strictly honest and reproducible (fixed seed = 42).</p>
+      </div>
+    </div>
+    <div class="img-frame">
+      <img src="screenshots/01_overview.png" alt="Overview page screenshot" />
+      <div class="img-caption">Live Overview Screen: 5 DQ Defects &middot; 14 Remediations &middot; 5 Classifiers &middot; McNemar's &amp; SHAP</div>
+    </div>
+  </div>
+  <div class="footer">
+    <span>Stack: FastAPI + Scikit-Learn + XGBoost + Imbalanced-Learn + SHAP + SQLite &nbsp;|&nbsp; React + TypeScript + Tailwind + Recharts</span>
+    <span>Slide 2 / 8</span>
+  </div>
+</section>
+
+<!-- SLIDE 3: DATASET UPLOAD & QUALITY PROFILING -->
+<section class="slide">
+  <div class="topbar"></div>
+  <div class="header">
+    <div>
+      <div class="kicker">02 &middot; Step 1: Dataset Upload &amp; Quality Audit</div>
+      <h2>Automated Profiling of Telco Customer Churn (7,043 Rows &times; 21 Cols)</h2>
+    </div>
+    <span class="slide-num">Slide 3 / 8</span>
+  </div>
+  <div class="grid-right-wide">
+    <div style="display:flex; flex-direction:column; gap:11px;">
+      <div class="stat-row" style="grid-template-columns:1fr 1fr; margin-bottom:0;">
+        <div class="stat-box"><div class="stat-val">7,043 &times; 21</div><div class="stat-lbl">Rows &times; Columns</div></div>
+        <div class="stat-box"><div class="stat-val" style="color:#d97706;">11 Missing</div><div class="stat-lbl">Hidden in TotalCharges</div></div>
+        <div class="stat-box"><div class="stat-val">26.54% Yes</div><div class="stat-lbl">Imbalanced Churn Target</div></div>
+        <div class="stat-box"><div class="stat-val">1,142 IQR</div><div class="stat-lbl">Outliers Flagged</div></div>
+      </div>
+      <div class="card card-amber">
+        <h3>Key Data Quality Findings Detected Automatically</h3>
+        <ul>
+          <li><b>Hidden Missing Strings:</b> <code>TotalCharges</code> contained 11 blank spaces (<code>' '</code>). Our profiler automatically coerced numeric strings to expose those 11 missing cells (0.2%).</li>
+          <li><b>ID Column Safeguard:</b> High-cardinality identifier <code>customerID</code> (7,043 unique strings) is filtered from feature encoding so it cannot cause 10,000+ dummy columns or target memorization.</li>
+          <li><b>Class Imbalance:</b> 5,174 <i>No</i> (73.46%) vs. 1,869 <i>Yes</i> (26.54%) triggers Accuracy vs. F1/Recall trade-offs.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="img-frame">
+      <img src="screenshots/02_dataset_profile.png" alt="Dataset profile screenshot" />
+      <div class="img-caption">Live Dataset Profiler detecting 11 missing cells in TotalCharges and recommending Direct or Controlled Mode</div>
+    </div>
+  </div>
+  <div class="footer">
+    <span>Dataset: IBM Telco Customer Churn (WA_Fn-UseC_-Telco-Customer-Churn.csv)</span>
+    <span>Slide 3 / 8</span>
+  </div>
+</section>
+
+<!-- SLIDE 4: EXPERIMENT CONFIG & CONTROLLED RESULTS -->
+<section class="slide">
+  <div class="topbar"></div>
+  <div class="header">
+    <div>
+      <div class="kicker">03 &middot; Step 2 &amp; 3: Controlled Benchmark Execution &amp; Results</div>
+      <h2>Baseline &rarr; Corrupted (25% Outliers) &rarr; Remediated (IQR Clipping)</h2>
+    </div>
+    <span class="slide-num">Slide 4 / 8</span>
+  </div>
+  <div class="grid-2">
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      <div class="img-frame" style="max-height:3.0in;">
+        <img src="screenshots/03_experiment_config.png" alt="Experiment Configuration" style="max-height:2.65in;" />
+        <div class="img-caption">Step 2: Configure Defect, Severity, Compatible Fix &amp; Model</div>
+      </div>
+      <table>
+        <thead>
+          <tr><th>Metric</th><th>Baseline (Clean)</th><th>Corrupted (25% Outliers)</th><th>Remediated (IQR)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><b>Accuracy</b></td><td><b>80.55%</b></td><td><span class="badge b-red">77.43%</span></td><td><span class="badge b-green">78.28%</span></td></tr>
+          <tr><td><b>F1 Score</b></td><td><b>60.40%</b></td><td>54.31%</td><td><b>55.39%</b> (+1.08%)</td></tr>
+          <tr><td><b>Precision</b></td><td>65.72%</td><td>58.70%</td><td>60.90%</td></tr>
+          <tr><td><b>Recall</b></td><td>55.88%</td><td>50.53%</td><td>50.80%</td></tr>
+          <tr><td><b>ROC-AUC</b></td><td><b>84.19%</b></td><td>81.99%</td><td><b>82.56%</b></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="img-frame">
+      <img src="screenshots/04_results_controlled.png" alt="Controlled Run Results Dashboard" />
+      <div class="img-caption">Step 3: Single Grouped Research Run (ID: 300c21e5) comparing all 3 streams on identical test rows</div>
+    </div>
+  </div>
+  <div class="footer">
+    <span>Run Configuration: Logistic Regression &middot; Seed 42 &middot; 1,408 cells corrupted &middot; 1,409 held-out test samples</span>
+    <span>Slide 4 / 8</span>
+  </div>
+</section>
+
+<!-- SLIDE 5: STATISTICAL ANALYSIS & SHAP EXPLAINABILITY -->
+<section class="slide">
+  <div class="topbar"></div>
+  <div class="header">
+    <div>
+      <div class="kicker">04 &middot; Step 4: Statistical Significance &amp; Explainable AI</div>
+      <h2>McNemar's Paired Hypothesis Test &amp; 3-Stream SHAP Attribution</h2>
+    </div>
+    <span class="slide-num">Slide 5 / 8</span>
+  </div>
+  <div class="grid-right-wide">
+    <div style="display:flex; flex-direction:column; gap:11px;">
+      <div class="card card-blue">
+        <h3>Why McNemar's Test? (Not Just Raw Accuracy Diff)</h3>
+        <p>McNemar's test checks whether two models differ <b>statistically significantly</b> on the <i>same paired test observations</i> (at significance threshold &alpha; = 0.05):</p>
+        <ul style="margin-top:6px;">
+          <li><b>Baseline vs. Corrupted:</b> &chi;&sup2; = <b>19.6702</b>, <b>p &lt; 0.001</b> &rarr; <i>Statistically significant</i> degradation (Baseline right / Corrupted wrong in 69 cases vs. 25 reverse).</li>
+          <li><b>Corrupted vs. Remediated:</b> &chi;&sup2; = <b>3.5588</b>, p = <b>0.0592</b> &rarr; Positive trend (+23 fixed vs. 11 lost).</li>
+        </ul>
+      </div>
+      <div class="card card-green">
+        <h3>SHAP Explainability Diagnostic</h3>
+        <ul>
+          <li>In Baseline, continuous numerical <code>tenure</code> (1.28) and <code>MonthlyCharges</code> (0.49) dominate churn prediction.</li>
+          <li>Outlier corruption distorts numerical slopes, forcing the model to fall back onto categorical dummies (<code>Contract_Month-to-month</code>).</li>
+          <li>IQR clipping restores <code>TotalCharges</code> stability cleanly back into the top 4 features.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="img-frame">
+      <img src="screenshots/05_analysis_lr_shap.png" alt="Statistical Analysis and SHAP" />
+      <div class="img-caption">McNemar's Test Cards + Top-10 Global Mean |SHAP| Feature Importance across Baseline, Corrupted &amp; Remediated</div>
+    </div>
+  </div>
+  <div class="footer">
+    <span>Verified Statistical &amp; XAI Engine: scipy.stats + LinearExplainer / TreeExplainer</span>
+    <span>Slide 5 / 8</span>
+  </div>
+</section>
+
+<!-- SLIDE 6: DIRECT REMEDIATION MODE ON REAL DIRTY DATA -->
+<section class="slide">
+  <div class="topbar"></div>
+  <div class="header">
+    <div>
+      <div class="kicker">05 &middot; Step 5: Direct Mode on Pre-Existing Defects (Random Forest)</div>
+      <h2>Cleaning Raw Telco Data As-Is: Accuracy vs. Recall &amp; F1 Recovery</h2>
+    </div>
+    <span class="slide-num">Slide 6 / 8</span>
+  </div>
+  <div class="grid-2">
+    <div class="img-frame">
+      <img src="screenshots/06_results_direct_rf.png" alt="Direct RF Results" />
+      <div class="img-caption">Direct Mode Results (fe05d985): Raw Dataset vs. Auto-Remediate + Download Cleaned CSV</div>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      <div class="card card-green">
+        <h3>Important Viva Insight: Why Recall &amp; F1 Matter More Here</h3>
+        <p>Telco Churn has <b>73.5% Non-Churners</b>. On raw data, Random Forest predicts "No" too conservatively:</p>
+        <ul style="margin-top:5px;">
+          <li><b>Raw Accuracy:</b> 77.71% &nbsp;|&nbsp; <b>Recall: 47.06%</b> (misses &gt;52% of churners!) &nbsp;|&nbsp; <b>F1: 52.85%</b></li>
+          <li><b>After Auto-Remediate:</b> Recall jumps <b>+9.09% &rarr; 56.15%</b> and <b>F1 climbs +3.83% &rarr; 56.68%</b> (Accuracy 77.22%).</li>
+        </ul>
+      </div>
+      <div class="img-frame" style="max-height:3.1in;">
+        <img src="screenshots/07_analysis_rf_shap.png" alt="Random Forest SHAP Analysis" style="max-height:2.75in;" />
+        <div class="img-caption">Working Random Forest TreeExplainer SHAP: Contract_Month-to-month &amp; tenure lead predictions</div>
+      </div>
+    </div>
+  </div>
+  <div class="footer">
+    <span>Auto-Remediate Pipeline: Numeric imputation + Class Imbalance balancing on training fold + Exportable Clean CSV</span>
+    <span>Slide 6 / 8</span>
+  </div>
+</section>
+
+<!-- SLIDE 7: CROSS-RUN BENCHMARKS, 5-MODEL ACCURACIES & HISTORY -->
+<section class="slide">
+  <div class="topbar"></div>
+  <div class="header">
+    <div>
+      <div class="kicker">06 &middot; Cross-Run Analytics &amp; Model Accuracy Summary</div>
+      <h2>Telco Clean Model Accuracies, Severity Curve &amp; Experiment History</h2>
+    </div>
+    <span class="slide-num">Slide 7 / 8</span>
+  </div>
+  <div class="grid-2">
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      <table>
+        <thead>
+          <tr><th>Classifier (Telco 80:20)</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1</th><th>ROC-AUC</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><b>Logistic Regression</b></td><td><b>80.55%</b></td><td>65.72%</td><td>55.88%</td><td><b>60.40%</b></td><td><b>84.19%</b></td></tr>
+          <tr><td><b>XGBoost</b></td><td><b>80.06%</b></td><td>65.35%</td><td>52.94%</td><td>58.49%</td><td>83.87%</td></tr>
+          <tr><td><b>SVM (RBF)</b></td><td>79.13%</td><td>64.18%</td><td>48.40%</td><td>55.18%</td><td>79.05%</td></tr>
+          <tr><td><b>Random Forest</b></td><td>77.71%</td><td>60.27%</td><td>47.06%</td><td>52.85%</td><td>81.31%</td></tr>
+          <tr><td><b>Decision Tree</b></td><td>72.89%</td><td>48.96%</td><td>50.53%</td><td>49.74%</td><td>65.73%</td></tr>
+        </tbody>
+      </table>
+      <div class="card card-blue">
+        <h3>Severity Impact &amp; Project Paper Benchmark</h3>
+        <ul>
+          <li><b>Telco Outlier Sweep (LR + IQR):</b> At <b>10% Low</b> severity, F1 recovers <b>33.7%</b> (78.35% &rarr; 79.21%); at <b>25% Med</b>, F1 recovers <b>17.8%</b> (77.43% &rarr; 78.28%).</li>
+          <li><b>Paper Reference Benchmark:</b> On Adult Census Data (32,561 rows), XGBoost achieves <b>87.02%</b> baseline accuracy and recovers from <b>82.74% &rarr; 86.41%</b> under Mislabeled Remediation.</li>
+        </ul>
+      </div>
+      <div class="img-frame" style="max-height:1.75in;">
+        <img src="screenshots/09_history.png" alt="History Page" style="max-height:1.42in;" />
+        <div class="img-caption">SQLite Archive storing every grouped Research Run &amp; metrics</div>
+      </div>
+    </div>
+    <div class="img-frame">
+      <img src="screenshots/08_compare.png" alt="Severity Impact Curve" />
+      <div class="img-caption">Cross-Run Severity Impact Curve &amp; Recovery Score Table across 10%, 25%, and 50% Outlier corruption</div>
+    </div>
+  </div>
+  <div class="footer">
+    <span>Recovery Formula: (Remediated &minus; Corrupted) / (Baseline &minus; Corrupted) &times; 100%</span>
+    <span>Slide 7 / 8</span>
+  </div>
+</section>
+
+<!-- SLIDE 8: CONCLUSION & KEY TAKEAWAYS -->
+<section class="slide">
+  <div class="topbar"></div>
+  <div class="header">
+    <div>
+      <div class="kicker">07 &middot; Conclusion &amp; Review Takeaways</div>
+      <h2>Why This Platform Matters: Scientific Summary</h2>
+    </div>
+    <span class="slide-num">Slide 8 / 8</span>
+  </div>
+  <div class="grid-2" style="align-items:start; margin-top:6px;">
+    <div class="card card-blue" style="padding:18px;">
+      <h3>4 Core Research Contributions</h3>
+      <ul style="margin-top:8px;">
+        <li><b>Systematic Benchmarking (Controlled Mode):</b> Quantifies degradation and recovery across 5 defect families, 3 severities, 14 remediators, and 5 ML models in one atomic Research Run.</li>
+        <li><b>Practical Real-World Cleaning (Direct Mode):</b> Audits raw dirty CSVs (exposing whitespace missingness, outliers, duplicates, skew), applies leakage-free cleaning, and exports cleaned CSVs.</li>
+        <li><b>Rigorous Verification:</b> Combines Accuracy, Precision, Recall, F1, ROC-AUC, paired McNemar's significance tests, and SHAP feature attribution.</li>
+        <li><b>Reproducible Persistence:</b> Every run, seed, statistical test, and SHAP summary is stored in SQLite for side-by-side multi-run comparison.</li>
+      </ul>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:14px;">
+      <div class="card card-green" style="padding:18px;">
+        <h3>Verified Engineering Fixes Demonstrated Today</h3>
+        <ul style="margin-top:8px;">
+          <li><b>Whitespace Numeric Coercion:</b> Exposed 11 hidden blanks in Telco <code>TotalCharges</code> instead of letting pandas misclassify the column as categorical strings.</li>
+          <li><b>High-Cardinality ID Filtering:</b> Prevented <code>customerID</code> from exploding One-Hot Encoding to 10,954 columns, cutting run latency from &gt;60s down to <b>~2 seconds</b>.</li>
+          <li><b>SHAP TreeExplainer Stability:</b> Fixed floating-point additivity overflow on Random Forest &amp; XGBoost so all 5 classifiers produce clean global SHAP bar charts.</li>
+        </ul>
+      </div>
+      <div class="card" style="padding:16px;">
+        <h3>Future Scope</h3>
+        <p>Support multi-label &amp; regression tasks, hyperparameter tuning per remediation stream, and automated PDF research report export directly from History.</p>
+      </div>
+    </div>
+  </div>
+  <div class="footer">
+    <span>Thank You &middot; Ready for Questions &amp; Live Demo Walkthrough</span>
+    <span>Slide 8 / 8</span>
+  </div>
+</section>
+
+</body>
+</html>

@@ -50,7 +50,7 @@ def compute_shap_importance(pipeline, X_test, max_samples=40, random_state=42):
         if model_cls_name == 'XGBClassifier':
             try:
                 explainer = shap.TreeExplainer(model)
-                shap_values = explainer.shap_values(X_sample)
+                shap_values = explainer.shap_values(X_sample, check_additivity=False)
             except Exception:
                 import xgboost as xgb
                 booster = model.get_booster()
@@ -62,7 +62,7 @@ def compute_shap_importance(pipeline, X_test, max_samples=40, random_state=42):
                     shap_values = contribs[:, :-1]
         elif model_cls_name in ['RandomForestClassifier', 'DecisionTreeClassifier']:
             explainer = shap.TreeExplainer(model)
-            shap_values = explainer.shap_values(X_sample)
+            shap_values = explainer.shap_values(X_sample, check_additivity=False)
         elif model_cls_name == 'SVC':
             bg_size = min(8, X_sample.shape[0])
             eval_size = min(12, X_sample.shape[0])

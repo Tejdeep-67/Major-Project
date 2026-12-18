@@ -359,9 +359,9 @@ export default function ResultsPage() {
                   contentStyle={{ borderRadius: '8px', border: '1px solid #E5E7EB', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)' }}
                 />
                 <Legend iconType="circle" wrapperStyle={{ fontSize: '12px' }} />
-                {!isDirectMode && <Bar dataKey="Baseline" fill="#3B82F6" radius={[2, 2, 0, 0]} />}
-                <Bar dataKey={isDirectMode ? 'Raw Dataset' : 'Corrupted'} fill="#EF4444" radius={[2, 2, 0, 0]} />
-                <Bar dataKey="Remediated" fill="#10B981" radius={[2, 2, 0, 0]} />
+                {!isDirectMode && <Bar dataKey="Baseline" fill="#3B82F6" radius={[2, 2, 0, 0]} isAnimationActive={false} />}
+                <Bar dataKey={isDirectMode ? 'Raw Dataset' : 'Corrupted'} fill="#EF4444" radius={[2, 2, 0, 0]} isAnimationActive={false} />
+                <Bar dataKey="Remediated" fill="#10B981" radius={[2, 2, 0, 0]} isAnimationActive={false} />
               </BarChart>
             </ResponsiveContainer>
           </div>

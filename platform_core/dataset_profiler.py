@@ -14,6 +14,14 @@ class DatasetProfiler:
         """
         try:
             df = pd.read_csv(filepath)
+            # Clean numeric-like string columns polluted with whitespace (e.g. ' ' in TotalCharges)
+            for col in df.select_dtypes(include=['object', 'string']).columns:
+                cleaned = df[col].astype(str).str.strip()
+                non_empty = cleaned[(cleaned != '') & (df[col].notna()) & (cleaned.str.lower() != 'nan')]
+                if len(non_empty) >= 5:
+                    converted = pd.to_numeric(non_empty, errors='coerce')
+                    if converted.notna().mean() >= 0.95:
+                        df[col] = pd.to_numeric(cleaned.replace('', np.nan), errors='coerce')
             return df
         except Exception as e:
             raise ValueError(f"Error loading CSV file: {str(e)}")

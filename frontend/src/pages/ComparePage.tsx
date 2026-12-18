@@ -631,9 +631,9 @@ export default function ComparePage() {
                     <YAxis tick={{ fontSize: 12, fill: '#64748B' }} axisLine={false} tickLine={false} domain={[0, 1]} />
                     <Tooltip cursor={{ fill: '#F8FAFC' }} contentStyle={{ borderRadius: '8px', border: '1px solid #E2E8F0' }} />
                     <Legend iconType="circle" wrapperStyle={{ fontSize: '12px', paddingTop: '10px' }} />
-                    <Line type="monotone" dataKey="Baseline" stroke="#3B82F6" strokeWidth={2} strokeDasharray="5 5" />
-                    <Line type="monotone" dataKey="Corrupted" stroke="#EF4444" strokeWidth={2} />
-                    <Line type="monotone" dataKey="Remediated" stroke="#10B981" strokeWidth={2.5} />
+                    <Line type="monotone" dataKey="Baseline" stroke="#3B82F6" strokeWidth={2} strokeDasharray="5 5" isAnimationActive={false} />
+                    <Line type="monotone" dataKey="Corrupted" stroke="#EF4444" strokeWidth={2} isAnimationActive={false} />
+                    <Line type="monotone" dataKey="Remediated" stroke="#10B981" strokeWidth={2.5} isAnimationActive={false} />
                   </LineChart>
                 ) : (
                   <BarChart data={chartData} margin={{ top: 5, right: 15, left: -15, bottom: 5 }}>
@@ -642,9 +642,9 @@ export default function ComparePage() {
                     <YAxis tick={{ fontSize: 12, fill: '#64748B' }} axisLine={false} tickLine={false} domain={[0, 1]} />
                     <Tooltip cursor={{ fill: '#F8FAFC' }} contentStyle={{ borderRadius: '8px', border: '1px solid #E2E8F0' }} />
                     <Legend iconType="circle" wrapperStyle={{ fontSize: '12px', paddingTop: '10px' }} />
-                    <Bar dataKey="Baseline" fill="#3B82F6" radius={[3, 3, 0, 0]} />
-                    <Bar dataKey="Corrupted" fill="#EF4444" radius={[3, 3, 0, 0]} />
-                    <Bar dataKey="Remediated" fill="#10B981" radius={[3, 3, 0, 0]} />
+                    <Bar dataKey="Baseline" fill="#3B82F6" radius={[3, 3, 0, 0]} isAnimationActive={false} />
+                    <Bar dataKey="Corrupted" fill="#EF4444" radius={[3, 3, 0, 0]} isAnimationActive={false} />
+                    <Bar dataKey="Remediated" fill="#10B981" radius={[3, 3, 0, 0]} isAnimationActive={false} />
                   </BarChart>
                 )}
               </ResponsiveContainer>

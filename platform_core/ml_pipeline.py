@@ -67,6 +67,19 @@ class MLEvaluator:
         numeric_features = [c for c in numeric_features if c in common_cols]
         categorical_features = [c for c in categorical_features if c in common_cols]
 
+        # Exclude high-cardinality unique identifier columns (e.g. customerID) consistently across streams
+        if len(X_train) >= 50:
+            id_cols = [
+                c for c in categorical_features
+                if (X_train[c].nunique(dropna=True) > 50 and (X_train[c].nunique(dropna=True) / max(len(X_train), 1)) >= 0.90)
+                or (len(X_test) >= 20 and X_test[c].nunique(dropna=True) > 15 and (X_test[c].nunique(dropna=True) / max(len(X_test), 1)) >= 0.90)
+            ]
+            if id_cols:
+                categorical_features = [c for c in categorical_features if c not in id_cols]
+                common_cols = [c for c in common_cols if c not in id_cols]
+                X_train = X_train[common_cols]
+                X_test = X_test[common_cols]
+
         numeric_transformer = Pipeline(steps=[
             ('imputer', SimpleImputer(strategy='median')),
             ('scaler', StandardScaler())
@@ -74,7 +87,7 @@ class MLEvaluator:
 
         categorical_transformer = Pipeline(steps=[
             ('imputer', SimpleImputer(strategy='most_frequent')),
-            ('onehot', OneHotEncoder(handle_unknown='ignore'))
+            ('onehot', OneHotEncoder(handle_unknown='ignore', max_categories=30))
         ])
 
         transformers = []

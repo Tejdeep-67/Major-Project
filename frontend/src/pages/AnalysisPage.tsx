@@ -270,7 +270,7 @@ export default function AnalysisPage() {
                             contentStyle={{ borderRadius: '8px', border: '1px solid #E5E7EB', fontSize: '12px' }}
                             formatter={(value: any, _name: any, props: any) => [Number(value).toFixed(4), props.payload.fullName]}
                           />
-                          <Bar dataKey="value" fill="#3B82F6" radius={[0, 4, 4, 0]} barSize={18} />
+                          <Bar dataKey="value" fill="#3B82F6" radius={[0, 4, 4, 0]} barSize={18} isAnimationActive={false} />
                         </BarChart>
                       </ResponsiveContainer>
                     </div>
@@ -303,7 +303,7 @@ export default function AnalysisPage() {
                           contentStyle={{ borderRadius: '8px', border: '1px solid #E5E7EB', fontSize: '12px' }}
                           formatter={(value: any, _name: any, props: any) => [Number(value).toFixed(4), props.payload.fullName]}
                         />
-                        <Bar dataKey="value" fill="#EF4444" radius={[0, 4, 4, 0]} barSize={18} />
+                        <Bar dataKey="value" fill="#EF4444" radius={[0, 4, 4, 0]} barSize={18} isAnimationActive={false} />
                       </BarChart>
                     </ResponsiveContainer>
                   </div>
@@ -333,7 +333,7 @@ export default function AnalysisPage() {
                           contentStyle={{ borderRadius: '8px', border: '1px solid #E5E7EB', fontSize: '12px' }}
                           formatter={(value: any, _name: any, props: any) => [Number(value).toFixed(4), props.payload.fullName]}
                         />
-                        <Bar dataKey="value" fill="#10B981" radius={[0, 4, 4, 0]} barSize={18} />
+                        <Bar dataKey="value" fill="#10B981" radius={[0, 4, 4, 0]} barSize={18} isAnimationActive={false} />
                       </BarChart>
                     </ResponsiveContainer>
                   </div>
