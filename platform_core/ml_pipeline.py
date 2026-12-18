@@ -1,3 +1,4 @@
+import os
 import pandas as pd
 import numpy as np
 from typing import Dict, Any, Optional
@@ -33,16 +34,17 @@ class MLEvaluator:
         self.test_size = test_size
         self.random_state = random_state
 
+        n_jobs = 1 if os.environ.get('RENDER') else -1
         if self.model_name == 'logistic_regression':
             self.model = LogisticRegression(random_state=random_state, max_iter=1000)
         elif self.model_name == 'decision_tree':
             self.model = DecisionTreeClassifier(random_state=random_state)
         elif self.model_name == 'random_forest':
-            self.model = RandomForestClassifier(n_estimators=50, random_state=random_state, n_jobs=-1)
+            self.model = RandomForestClassifier(n_estimators=50, random_state=random_state, n_jobs=n_jobs)
         elif self.model_name == 'svm':
             self.model = SVC(kernel='rbf', probability=True, random_state=random_state)
         elif self.model_name == 'xgboost':
-            self.model = XGBClassifier(n_estimators=50, max_depth=4, random_state=random_state, eval_metric='logloss', n_jobs=-1)
+            self.model = XGBClassifier(n_estimators=50, max_depth=4, random_state=random_state, eval_metric='logloss', n_jobs=n_jobs)
         else:
             raise ValueError(
                 "Unsupported model. Choose from: 'logistic_regression', 'decision_tree', 'random_forest', 'svm', 'xgboost'."

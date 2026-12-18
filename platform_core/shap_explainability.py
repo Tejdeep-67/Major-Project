@@ -15,11 +15,6 @@ def compute_shap_importance(pipeline, X_test, max_samples=40, random_state=42):
 
         X_test_transformed = preprocessor.transform(X_input)
 
-        if hasattr(X_test_transformed, 'toarray'):
-            X_test_transformed = X_test_transformed.toarray()
-        elif hasattr(X_test_transformed, 'todense'):
-            X_test_transformed = np.asarray(X_test_transformed.todense())
-
         feature_names = []
         if hasattr(preprocessor, 'get_feature_names_out'):
             try:
@@ -45,6 +40,12 @@ def compute_shap_importance(pipeline, X_test, max_samples=40, random_state=42):
             X_sample = X_test_transformed[idx]
         else:
             X_sample = X_test_transformed
+
+        # Convert to dense ONLY after downsampling to max_samples to keep RAM usage minimal on constrained servers
+        if hasattr(X_sample, 'toarray'):
+            X_sample = X_sample.toarray()
+        elif hasattr(X_sample, 'todense'):
+            X_sample = np.asarray(X_sample.todense())
 
         model_cls_name = type(model).__name__
         if model_cls_name == 'XGBClassifier':
